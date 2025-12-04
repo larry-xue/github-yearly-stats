@@ -1,0 +1,179 @@
+import {
+  GitHubRepo,
+  GitHubCommit,
+  GitHubPullRequest,
+  GitHubIssue,
+} from "./types";
+
+const GITHUB_API_BASE = "https://api.github.com";
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
+
+// Create request headers with authentication
+function getHeaders() {
+  const headers: HeadersInit = {
+    Accept: "application/vnd.github.v3+json",
+  };
+  if (GITHUB_TOKEN) {
+    headers.Authorization = `token ${GITHUB_TOKEN}`;
+  }
+  return headers;
+}
+
+// Get all public repositories for a user
+export async function getUserRepos(username: string): Promise<GitHubRepo[]> {
+  const repos: GitHubRepo[] = [];
+  let page = 1;
+  const perPage = 100;
+
+  while (true) {
+    const url = `${GITHUB_API_BASE}/users/${username}/repos?page=${page}&per_page=${perPage}&sort=updated`;
+    const response = await fetch(url, { headers: getHeaders() });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error(`User ${username} not found`);
+      }
+      if (response.status === 403) {
+        throw new Error("GitHub API rate limit exceeded. Please try again later or configure GITHUB_TOKEN");
+      }
+      throw new Error(`Failed to fetch repository list: ${response.statusText}`);
+    }
+
+    const data: GitHubRepo[] = await response.json();
+    if (data.length === 0) break;
+
+    repos.push(...data);
+    page++;
+
+    // If returned data is less than perPage, it's the last page
+    if (data.length < perPage) break;
+  }
+
+  return repos;
+}
+
+// Get commits for a repository in a specific year
+export async function getRepoCommits(
+  owner: string,
+  repo: string,
+  year: number
+): Promise<GitHubCommit[]> {
+  const commits: GitHubCommit[] = [];
+  let page = 1;
+  const perPage = 100;
+  const since = `${year}-01-01T00:00:00Z`;
+  const until = `${year + 1}-01-01T00:00:00Z`;
+
+  while (true) {
+    const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits?since=${since}&until=${until}&page=${page}&per_page=${perPage}`;
+    const response = await fetch(url, { headers: getHeaders() });
+
+    if (!response.ok) {
+      // If 409 error (empty repository), return empty array
+      if (response.status === 409) {
+        return [];
+      }
+      if (response.status === 403) {
+        throw new Error("GitHub API rate limit exceeded. Please try again later or configure GITHUB_TOKEN");
+      }
+      // Return empty array for other errors to avoid affecting overall statistics
+      console.warn(`Failed to fetch commits for ${owner}/${repo}: ${response.statusText}`);
+      return [];
+    }
+
+    const data: GitHubCommit[] = await response.json();
+    if (data.length === 0) break;
+
+    commits.push(...data);
+    page++;
+
+    if (data.length < perPage) break;
+  }
+
+  return commits;
+}
+
+// Get pull requests for a repository in a specific year
+export async function getRepoPullRequests(
+  owner: string,
+  repo: string,
+  year: number
+): Promise<GitHubPullRequest[]> {
+  const prs: GitHubPullRequest[] = [];
+  let page = 1;
+  const perPage = 100;
+  const since = `${year}-01-01T00:00:00Z`;
+
+  while (true) {
+    const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/pulls?state=all&since=${since}&page=${page}&per_page=${perPage}`;
+    const response = await fetch(url, { headers: getHeaders() });
+
+    if (!response.ok) {
+      if (response.status === 403) {
+        throw new Error("GitHub API rate limit exceeded. Please try again later or configure GITHUB_TOKEN");
+      }
+      console.warn(`Failed to fetch pull requests for ${owner}/${repo}: ${response.statusText}`);
+      return [];
+    }
+
+    const data: GitHubPullRequest[] = await response.json();
+    if (data.length === 0) break;
+
+    // Filter PRs for the specified year
+    const yearPRs = data.filter((pr) => {
+      const createdAt = new Date(pr.created_at);
+      return createdAt.getFullYear() === year;
+    });
+
+    prs.push(...yearPRs);
+    page++;
+
+    if (data.length < perPage) break;
+  }
+
+  return prs;
+}
+
+// Get issues for a repository in a specific year (excluding PRs)
+export async function getRepoIssues(
+  owner: string,
+  repo: string,
+  year: number
+): Promise<GitHubIssue[]> {
+  const issues: GitHubIssue[] = [];
+  let page = 1;
+  const perPage = 100;
+  const since = `${year}-01-01T00:00:00Z`;
+
+  while (true) {
+    const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/issues?state=all&since=${since}&page=${page}&per_page=${perPage}`;
+    const response = await fetch(url, { headers: getHeaders() });
+
+    if (!response.ok) {
+      if (response.status === 403) {
+        throw new Error("GitHub API rate limit exceeded. Please try again later or configure GITHUB_TOKEN");
+      }
+      console.warn(`Failed to fetch issues for ${owner}/${repo}: ${response.statusText}`);
+      return [];
+    }
+
+    const data: GitHubIssue[] = await response.json();
+    if (data.length === 0) break;
+
+    // Filter issues for the specified year (excluding PRs)
+    const yearIssues = data.filter((item) => {
+      const createdAt = new Date(item.created_at);
+      return (
+        createdAt.getFullYear() === year && !item.pull_request // Exclude PRs
+      );
+    });
+
+    issues.push(...yearIssues);
+    page++;
+
+    if (data.length < perPage) break;
+  }
+
+  return issues;
+}
+
