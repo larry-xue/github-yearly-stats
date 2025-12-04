@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  getUserInfo,
   getUserRepos,
   getRepoCommits,
   getRepoPullRequests,
@@ -7,6 +8,7 @@ import {
   getRepoStars,
 } from "@/lib/github-api";
 import { GitHubStats, GitHubStatsResponse } from "@/lib/types";
+import { statsCache } from "@/lib/cache";
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -44,7 +46,28 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  // Check cache first (but we still need to get user info for display)
+  const cachedStats = statsCache.get(username, year);
+  if (cachedStats && cachedStats.user) {
+    return NextResponse.json<GitHubStatsResponse>({
+      success: true,
+      data: cachedStats,
+    });
+  }
+
   try {
+    // Get user information
+    const userInfo = await getUserInfo(username);
+    if (!userInfo) {
+      return NextResponse.json<GitHubStatsResponse>(
+        {
+          success: false,
+          error: `User ${username} not found`,
+        },
+        { status: 404 }
+      );
+    }
+
     // Get all repositories for the user
     const repos = await getUserRepos(username);
 
@@ -60,10 +83,18 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Fetch statistics for all repositories in parallel
-    const statsPromises = repos.map(async (repo) => {
+    // Filter repositories to match GitHub contribution graph rules:
+    // - Only count repositories owned by the user (exclude forks unless owned by user)
+    // - GitHub contribution graph doesn't count forks unless you own them
+    const ownedRepos = repos.filter((repo) => {
+      // Only count repos where owner matches username (case-insensitive)
+      return repo.owner.login.toLowerCase() === username.toLowerCase();
+    });
+
+    // Fetch statistics for all owned repositories in parallel
+    const statsPromises = ownedRepos.map(async (repo) => {
       const [commits, prs, issues, stars] = await Promise.all([
-        getRepoCommits(repo.owner.login, repo.name, year).catch(() => []),
+        getRepoCommits(repo.owner.login, repo.name, year, username, repo.default_branch).catch(() => []),
         getRepoPullRequests(repo.owner.login, repo.name, year).catch(() => []),
         getRepoIssues(repo.owner.login, repo.name, year).catch(() => []),
         getRepoStars(repo.owner.login, repo.name, year).catch(() => []),
@@ -85,7 +116,11 @@ export async function GET(request: NextRequest) {
       pullRequests: repoStats.reduce((sum, stat) => sum + stat.prs, 0),
       issues: repoStats.reduce((sum, stat) => sum + stat.issues, 0),
       stars: repoStats.reduce((sum, stat) => sum + stat.stars, 0),
+      user: userInfo,
     };
+
+    // Cache the results
+    statsCache.set(username, year, stats);
 
     return NextResponse.json<GitHubStatsResponse>({
       success: true,

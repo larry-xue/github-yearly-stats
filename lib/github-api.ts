@@ -4,6 +4,7 @@ import {
   GitHubPullRequest,
   GitHubIssue,
   GitHubStar,
+  GitHubUser,
 } from "./types";
 
 const GITHUB_API_BASE = "https://api.github.com";
@@ -18,6 +19,31 @@ function getHeaders() {
     headers.Authorization = `token ${GITHUB_TOKEN}`;
   }
   return headers;
+}
+
+// Get user information
+export async function getUserInfo(username: string): Promise<GitHubUser | null> {
+  try {
+    const url = `${GITHUB_API_BASE}/users/${username}`;
+    const response = await fetch(url, { headers: getHeaders() });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        return null;
+      }
+      return null;
+    }
+
+    const data = await response.json();
+    return {
+      login: data.login,
+      name: data.name,
+      avatar_url: data.avatar_url,
+      bio: data.bio,
+    };
+  } catch {
+    return null;
+  }
 }
 
 // Get all public repositories for a user
@@ -53,11 +79,16 @@ export async function getUserRepos(username: string): Promise<GitHubRepo[]> {
   return repos;
 }
 
-// Get commits for a repository in a specific year
+// Get commits for a repository in a specific year, filtered by author
+// This matches GitHub's contribution graph rules:
+// - Only commits on default branch
+// - Only commits authored by the user
 export async function getRepoCommits(
   owner: string,
   repo: string,
-  year: number
+  year: number,
+  author?: string,
+  defaultBranch?: string
 ): Promise<GitHubCommit[]> {
   const commits: GitHubCommit[] = [];
   let page = 1;
@@ -65,14 +96,46 @@ export async function getRepoCommits(
   const since = `${year}-01-01T00:00:00Z`;
   const until = `${year + 1}-01-01T00:00:00Z`;
 
+  // Use default branch if provided, otherwise use 'main' or 'master'
+  const branch = defaultBranch || "main";
+
+  // Build URL with author filter and default branch
+  // GitHub contribution graph only counts commits on default branch
+  let url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits?sha=${branch}&since=${since}&until=${until}&page=${page}&per_page=${perPage}`;
+  if (author) {
+    url += `&author=${encodeURIComponent(author)}`;
+  }
+
   while (true) {
-    const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits?since=${since}&until=${until}&page=${page}&per_page=${perPage}`;
     const response = await fetch(url, { headers: getHeaders() });
 
     if (!response.ok) {
       // If 409 error (empty repository), return empty array
       if (response.status === 409) {
         return [];
+      }
+      // If branch doesn't exist, try master as fallback
+      if (response.status === 404 && branch === "main") {
+        const fallbackUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits?sha=master&since=${since}&until=${until}&page=${page}&per_page=${perPage}${author ? `&author=${encodeURIComponent(author)}` : ""}`;
+        const fallbackResponse = await fetch(fallbackUrl, { headers: getHeaders() });
+        if (fallbackResponse.ok) {
+          const fallbackData: GitHubCommit[] = await fallbackResponse.json();
+          if (fallbackData.length === 0) break;
+          
+          const filteredCommits = author
+            ? fallbackData.filter((commit) => {
+                const authorLogin = commit.author?.login?.toLowerCase();
+                const authorLower = author.toLowerCase();
+                return authorLogin === authorLower;
+              })
+            : fallbackData;
+          
+          commits.push(...filteredCommits);
+          page++;
+          if (fallbackData.length < perPage) break;
+          url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits?sha=master&since=${since}&until=${until}&page=${page}&per_page=${perPage}${author ? `&author=${encodeURIComponent(author)}` : ""}`;
+          continue;
+        }
       }
       if (response.status === 403) {
         throw new Error("GitHub API rate limit exceeded. Please try again later or configure GITHUB_TOKEN");
@@ -85,10 +148,27 @@ export async function getRepoCommits(
     const data: GitHubCommit[] = await response.json();
     if (data.length === 0) break;
 
-    commits.push(...data);
+    // Filter commits by author - GitHub contribution graph only counts commits where author.login matches
+    // This is more strict than before to match GitHub's behavior
+    const filteredCommits = author
+      ? data.filter((commit) => {
+          // GitHub contribution graph only counts commits where author.login matches exactly
+          const authorLogin = commit.author?.login?.toLowerCase();
+          const authorLower = author.toLowerCase();
+          return authorLogin === authorLower;
+        })
+      : data;
+
+    commits.push(...filteredCommits);
     page++;
 
     if (data.length < perPage) break;
+
+    // Update URL for next page
+    url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits?sha=${branch}&since=${since}&until=${until}&page=${page}&per_page=${perPage}`;
+    if (author) {
+      url += `&author=${encodeURIComponent(author)}`;
+    }
   }
 
   return commits;

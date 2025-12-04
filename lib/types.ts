@@ -1,8 +1,16 @@
+export interface GitHubUser {
+  login: string;
+  name: string | null;
+  avatar_url: string;
+  bio: string | null;
+}
+
 export interface GitHubStats {
   commits: number;
   pullRequests: number;
   issues: number;
   stars: number;
+  user?: GitHubUser;
 }
 
 export interface GitHubRepo {
@@ -13,6 +21,8 @@ export interface GitHubRepo {
   owner: {
     login: string;
   };
+  fork: boolean;
+  default_branch: string;
 }
 
 export interface GitHubCommit {
@@ -20,7 +30,12 @@ export interface GitHubCommit {
   commit: {
     author: {
       date: string;
+      name?: string;
+      email?: string;
     };
+  };
+  author?: {
+    login: string;
   };
 }
 

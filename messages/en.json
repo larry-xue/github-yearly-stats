@@ -1,0 +1,31 @@
+{
+  "title": "GitHub Yearly Stats",
+  "subtitle": "View your GitHub annual contribution statistics",
+  "username": "GitHub username",
+  "year": "Year",
+  "search": "Search",
+  "loading": "Loading...",
+  "copy": "Copy",
+  "copied": "Copied!",
+  "exportImage": "Export Image",
+  "exporting": "Exporting...",
+  "commits": "Commits",
+  "pullRequests": "Pull Requests",
+  "issues": "Issues",
+  "stars": "Stars",
+  "commitsDesc": "Commits in {year}",
+  "prsDesc": "Pull requests in {year}",
+  "issuesDesc": "Issues in {year}",
+  "starsDesc": "Stars received in {year}",
+  "errors": {
+    "usernameEmpty": "Username cannot be empty",
+    "yearEmpty": "Year cannot be empty",
+    "invalidYear": "Invalid year format",
+    "userNotFound": "User {username} not found",
+    "rateLimit": "GitHub API rate limit exceeded. Please try again later or configure GITHUB_TOKEN",
+    "fetchFailed": "Failed to fetch statistics",
+    "networkError": "Network error, please try again later",
+    "exportFailed": "Failed to export image. Please try again."
+  }
+}
+

@@ -1,0 +1,31 @@
+{
+  "title": "GitHub 年度统计",
+  "subtitle": "查看你的 GitHub 年度贡献数据",
+  "username": "GitHub 用户名",
+  "year": "年份",
+  "search": "查询",
+  "loading": "加载中...",
+  "copy": "复制",
+  "copied": "已复制！",
+  "exportImage": "导出图片",
+  "exporting": "导出中...",
+  "commits": "提交",
+  "pullRequests": "拉取请求",
+  "issues": "问题",
+  "stars": "星标",
+  "commitsDesc": "{year} 年的提交数",
+  "prsDesc": "{year} 年的 PR 数",
+  "issuesDesc": "{year} 年的 Issue 数",
+  "starsDesc": "{year} 年获得的星标数",
+  "errors": {
+    "usernameEmpty": "用户名不能为空",
+    "yearEmpty": "年份不能为空",
+    "invalidYear": "年份格式不正确",
+    "userNotFound": "用户 {username} 不存在",
+    "rateLimit": "GitHub API 请求被限制，请稍后再试或配置 GITHUB_TOKEN",
+    "fetchFailed": "获取统计数据失败",
+    "networkError": "网络错误，请稍后再试",
+    "exportFailed": "导出图片失败，请重试"
+  }
+}
+
