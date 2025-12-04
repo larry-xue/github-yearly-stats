@@ -7,8 +7,6 @@
   "loading": "加载中...",
   "copy": "复制",
   "copied": "已复制！",
-  "exportImage": "导出图片",
-  "exporting": "导出中...",
   "commits": "提交",
   "pullRequests": "拉取请求",
   "issues": "问题",
@@ -17,6 +15,7 @@
   "prsDesc": "{year} 年的 PR 数",
   "issuesDesc": "{year} 年的 Issue 数",
   "starsDesc": "{year} 年获得的星标数",
+  "theme": "主题",
   "errors": {
     "usernameEmpty": "用户名不能为空",
     "yearEmpty": "年份不能为空",

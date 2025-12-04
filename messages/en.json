@@ -7,8 +7,6 @@
   "loading": "Loading...",
   "copy": "Copy",
   "copied": "Copied!",
-  "exportImage": "Export Image",
-  "exporting": "Exporting...",
   "commits": "Commits",
   "pullRequests": "Pull Requests",
   "issues": "Issues",
@@ -17,6 +15,7 @@
   "prsDesc": "Pull requests in {year}",
   "issuesDesc": "Issues in {year}",
   "starsDesc": "Stars received in {year}",
+  "theme": "Theme",
   "errors": {
     "usernameEmpty": "Username cannot be empty",
     "yearEmpty": "Year cannot be empty",
