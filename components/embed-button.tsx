@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Code, Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,10 +21,15 @@ interface EmbedButtonProps {
 }
 
 export function EmbedButton({ username, year }: EmbedButtonProps) {
+  const searchParams = useSearchParams();
   const [copied, setCopied] = useState(false);
   const [urlCopied, setUrlCopied] = useState(false);
+  
+  // Include theme and mode in embed URL if present
+  const themeParam = searchParams.get("theme");
+  const modeParam = searchParams.get("mode");
   const embedUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/embed?user=${encodeURIComponent(username)}&year=${encodeURIComponent(year)}`
+    ? `${window.location.origin}/embed?user=${encodeURIComponent(username)}&year=${encodeURIComponent(year)}${themeParam ? `&theme=${encodeURIComponent(themeParam)}` : ""}${modeParam ? `&mode=${encodeURIComponent(modeParam)}` : ""}`
     : "";
 
   const embedCode = `<iframe 

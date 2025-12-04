@@ -51,6 +51,15 @@ export function GitHubStatsForm() {
         const newUrl = new URL(window.location.href);
         newUrl.searchParams.set("user", username);
         newUrl.searchParams.set("year", year);
+        // Preserve theme and mode parameters if exist
+        const themeParam = searchParams.get("theme");
+        const modeParam = searchParams.get("mode");
+        if (themeParam) {
+          newUrl.searchParams.set("theme", themeParam);
+        }
+        if (modeParam) {
+          newUrl.searchParams.set("mode", modeParam);
+        }
         window.history.pushState({}, "", newUrl.toString());
       } else {
         setError(data.error || t("errors.fetchFailed"));

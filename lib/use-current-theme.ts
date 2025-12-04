@@ -11,8 +11,20 @@ export function useCurrentTheme() {
 
   useEffect(() => {
     setMounted(true);
+    // Check URL first for theme parameter (for embed pages)
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlTheme = urlParams.get("theme") as ThemeName;
     const saved = localStorage.getItem("color-theme") as ThemeName;
-    const themeToUse = saved && themes.some((t) => t.name === saved) ? saved : "stone";
+    
+    let themeToUse: ThemeName = "stone";
+    if (urlTheme && themes.some((t) => t.name === urlTheme)) {
+      themeToUse = urlTheme;
+      // Sync to localStorage
+      localStorage.setItem("color-theme", urlTheme);
+    } else if (saved && themes.some((t) => t.name === saved)) {
+      themeToUse = saved;
+    }
+    
     setCurrentTheme(themeToUse);
   }, []);
 

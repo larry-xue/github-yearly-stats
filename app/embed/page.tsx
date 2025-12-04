@@ -1,4 +1,5 @@
 import { CombinedStatsCard } from "@/components/combined-stats-card";
+import { ThemeInitializer } from "@/components/theme-initializer";
 import { GitHubStats } from "@/lib/types";
 
 async function getStats(username: string, year: string): Promise<GitHubStats | null> {
@@ -33,11 +34,13 @@ async function getStats(username: string, year: string): Promise<GitHubStats | n
 export default async function EmbedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ user?: string; username?: string; year?: string }>;
+  searchParams: Promise<{ user?: string; username?: string; year?: string; theme?: string; mode?: string }>;
 }) {
   const params = await searchParams;
   const username = params.user || params.username || "";
   const year = params.year || new Date().getFullYear().toString();
+  const theme = params.theme || "stone";
+  const mode = params.mode || "light";
 
   if (!username) {
     return (
@@ -60,6 +63,7 @@ export default async function EmbedPage({
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="w-full max-w-4xl">
+        <ThemeInitializer theme={theme} mode={mode} />
         <CombinedStatsCard stats={stats} year={year} username={username} />
       </div>
     </div>

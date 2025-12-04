@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Share2, Twitter, Facebook, Link2, Linkedin, Check } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Share2, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { simpleIcons } from "@/lib/simple-icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,9 +23,13 @@ interface ShareButtonsProps {
 }
 
 export function ShareButtons({ username, year, stats }: ShareButtonsProps) {
-  const [linkCopied, setLinkCopied] = useState(false);
+  const searchParams = useSearchParams();
+  
+  // Include theme and mode in share URL if present
+  const themeParam = searchParams.get("theme");
+  const modeParam = searchParams.get("mode");
   const shareUrl = typeof window !== "undefined" 
-    ? `${window.location.origin}?user=${encodeURIComponent(username)}&year=${encodeURIComponent(year)}`
+    ? `${window.location.origin}?user=${encodeURIComponent(username)}&year=${encodeURIComponent(year)}${themeParam ? `&theme=${encodeURIComponent(themeParam)}` : ""}${modeParam ? `&mode=${encodeURIComponent(modeParam)}` : ""}`
     : "";
 
   const shareText = `Check out my GitHub stats for ${year}!
@@ -56,40 +61,6 @@ View at: ${shareUrl}`;
     window.open(url, "_blank", "width=550,height=420");
   };
 
-  const copyLink = async () => {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setLinkCopied(true);
-        setTimeout(() => setLinkCopied(false), 2000);
-      } else {
-        // Fallback to legacy method
-        const textArea = document.createElement("textarea");
-        textArea.value = shareUrl;
-        textArea.style.position = "fixed";
-        textArea.style.left = "-999999px";
-        textArea.style.top = "-999999px";
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        
-        try {
-          const successful = document.execCommand("copy");
-          if (successful) {
-            setLinkCopied(true);
-            setTimeout(() => setLinkCopied(false), 2000);
-          } else {
-            throw new Error("Copy command failed");
-          }
-        } finally {
-          document.body.removeChild(textArea);
-        }
-      }
-    } catch (err) {
-      console.error("Failed to copy link:", err);
-    }
-  };
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -100,33 +71,56 @@ View at: ${shareUrl}`;
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={shareToX}>
-          <Twitter className="h-4 w-4 mr-2" />
+          <svg
+            className="h-4 w-4 mr-2"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            xmlns="http://www.w3.org/2000/svg"
+            role="img"
+            aria-label="X"
+          >
+            <path d={simpleIcons.x} />
+          </svg>
           Share on X (Twitter)
         </DropdownMenuItem>
         <DropdownMenuItem onClick={shareToFacebook}>
-          <Facebook className="h-4 w-4 mr-2" />
+          <svg
+            className="h-4 w-4 mr-2"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            xmlns="http://www.w3.org/2000/svg"
+            role="img"
+            aria-label="Facebook"
+          >
+            <path d={simpleIcons.facebook} />
+          </svg>
           Share on Facebook
         </DropdownMenuItem>
         <DropdownMenuItem onClick={shareToLinkedIn}>
-          <Linkedin className="h-4 w-4 mr-2" />
+          <svg
+            className="h-4 w-4 mr-2"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            xmlns="http://www.w3.org/2000/svg"
+            role="img"
+            aria-label="LinkedIn"
+          >
+            <path d={simpleIcons.linkedin} />
+          </svg>
           Share on LinkedIn
         </DropdownMenuItem>
         <DropdownMenuItem onClick={shareToReddit}>
-          <Link2 className="h-4 w-4 mr-2" />
+          <svg
+            className="h-4 w-4 mr-2"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            xmlns="http://www.w3.org/2000/svg"
+            role="img"
+            aria-label="Reddit"
+          >
+            <path d={simpleIcons.reddit} />
+          </svg>
           Share on Reddit
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={copyLink}>
-          {linkCopied ? (
-            <>
-              <Check className="h-4 w-4 mr-2" />
-              Copied!
-            </>
-          ) : (
-            <>
-              <Link2 className="h-4 w-4 mr-2" />
-              Copy Link
-            </>
-          )}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
