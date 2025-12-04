@@ -79,10 +79,40 @@ export async function getUserRepos(username: string): Promise<GitHubRepo[]> {
   return repos;
 }
 
+// Helper function to filter commits by author and date
+// This ensures we only count commits that match GitHub's contribution graph rules
+function filterCommitsByAuthorAndDate(
+  commits: GitHubCommit[],
+  author: string | undefined,
+  yearStart: Date,
+  yearEnd: Date
+): GitHubCommit[] {
+  return commits.filter((commit) => {
+    // Filter by date: commit must be within [yearStart, yearEnd)
+    const commitDate = new Date(commit.commit.author.date);
+    if (commitDate < yearStart || commitDate >= yearEnd) {
+      return false;
+    }
+
+    // Filter by author if specified
+    if (author) {
+      // GitHub contribution graph only counts commits where commit.author.login matches
+      // This means the commit author email must be associated with a GitHub account
+      const authorLogin = commit.author?.login?.toLowerCase();
+      const authorLower = author.toLowerCase();
+      return authorLogin === authorLower;
+    }
+
+    return true;
+  });
+}
+
 // Get commits for a repository in a specific year, filtered by author
 // This matches GitHub's contribution graph rules:
 // - Only commits on default branch
-// - Only commits authored by the user
+// - Only commits authored by the user (where commit.author.login matches)
+// Note: We don't use the `author` URL parameter because it matches commit author email/name,
+// not GitHub username. Instead, we filter by commit.author.login after fetching.
 export async function getRepoCommits(
   owner: string,
   repo: string,
@@ -95,16 +125,18 @@ export async function getRepoCommits(
   const perPage = 100;
   const since = `${year}-01-01T00:00:00Z`;
   const until = `${year + 1}-01-01T00:00:00Z`;
+  
+  // Define exact time boundaries for filtering
+  const yearStart = new Date(`${year}-01-01T00:00:00Z`);
+  const yearEnd = new Date(`${year + 1}-01-01T00:00:00Z`);
 
   // Use default branch if provided, otherwise use 'main' or 'master'
   const branch = defaultBranch || "main";
 
-  // Build URL with author filter and default branch
-  // GitHub contribution graph only counts commits on default branch
+  // Build URL with default branch and time range
+  // Note: We don't use the `author` URL parameter because GitHub API's author parameter
+  // matches commit author email/name, not GitHub username. We filter by commit.author.login instead.
   let url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits?sha=${branch}&since=${since}&until=${until}&page=${page}&per_page=${perPage}`;
-  if (author) {
-    url += `&author=${encodeURIComponent(author)}`;
-  }
 
   while (true) {
     const response = await fetch(url, { headers: getHeaders() });
@@ -116,24 +148,19 @@ export async function getRepoCommits(
       }
       // If branch doesn't exist, try master as fallback
       if (response.status === 404 && branch === "main") {
-        const fallbackUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits?sha=master&since=${since}&until=${until}&page=${page}&per_page=${perPage}${author ? `&author=${encodeURIComponent(author)}` : ""}`;
+        const fallbackUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits?sha=master&since=${since}&until=${until}&page=${page}&per_page=${perPage}`;
         const fallbackResponse = await fetch(fallbackUrl, { headers: getHeaders() });
         if (fallbackResponse.ok) {
           const fallbackData: GitHubCommit[] = await fallbackResponse.json();
           if (fallbackData.length === 0) break;
           
-          const filteredCommits = author
-            ? fallbackData.filter((commit) => {
-                const authorLogin = commit.author?.login?.toLowerCase();
-                const authorLower = author.toLowerCase();
-                return authorLogin === authorLower;
-              })
-            : fallbackData;
+          // Filter commits by author and date
+          const filteredCommits = filterCommitsByAuthorAndDate(fallbackData, author, yearStart, yearEnd);
           
           commits.push(...filteredCommits);
           page++;
           if (fallbackData.length < perPage) break;
-          url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits?sha=master&since=${since}&until=${until}&page=${page}&per_page=${perPage}${author ? `&author=${encodeURIComponent(author)}` : ""}`;
+          url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits?sha=master&since=${since}&until=${until}&page=${page}&per_page=${perPage}`;
           continue;
         }
       }
@@ -148,16 +175,14 @@ export async function getRepoCommits(
     const data: GitHubCommit[] = await response.json();
     if (data.length === 0) break;
 
-    // Filter commits by author - GitHub contribution graph only counts commits where author.login matches
-    // This is more strict than before to match GitHub's behavior
-    const filteredCommits = author
-      ? data.filter((commit) => {
-          // GitHub contribution graph only counts commits where author.login matches exactly
-          const authorLogin = commit.author?.login?.toLowerCase();
-          const authorLower = author.toLowerCase();
-          return authorLogin === authorLower;
-        })
-      : data;
+    // Filter commits by author and date
+    // GitHub contribution graph only counts commits where:
+    // 1. commit.author.login matches the GitHub username (case-insensitive)
+    // 2. commit.commit.author.date is within the specified year [yearStart, yearEnd)
+    // Note: If commit.author.login is null/undefined, the commit is not counted even if
+    // the email matches, because GitHub only counts commits where the author email is
+    // associated with a GitHub account (this matches GitHub's contribution graph behavior)
+    const filteredCommits = filterCommitsByAuthorAndDate(data, author, yearStart, yearEnd);
 
     commits.push(...filteredCommits);
     page++;
@@ -166,9 +191,6 @@ export async function getRepoCommits(
 
     // Update URL for next page
     url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits?sha=${branch}&since=${since}&until=${until}&page=${page}&per_page=${perPage}`;
-    if (author) {
-      url += `&author=${encodeURIComponent(author)}`;
-    }
   }
 
   return commits;
