@@ -40,6 +40,13 @@ export interface GitHubIssue {
   };
 }
 
+export interface GitHubStar {
+  starred_at: string;
+  user: {
+    login: string;
+  };
+}
+
 export interface GitHubStatsResponse {
   success: boolean;
   data?: GitHubStats;

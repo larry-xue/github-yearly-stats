@@ -125,7 +125,7 @@ export function GitHubStatsForm() {
             title="Stars"
             value={stats.stars}
             icon={Star}
-            description="Total stars across all repositories"
+            description={`Stars received in ${year}`}
           />
         </div>
       )}

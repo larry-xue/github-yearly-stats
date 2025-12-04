@@ -3,6 +3,7 @@ import {
   GitHubCommit,
   GitHubPullRequest,
   GitHubIssue,
+  GitHubStar,
 } from "./types";
 
 const GITHUB_API_BASE = "https://api.github.com";
@@ -175,5 +176,73 @@ export async function getRepoIssues(
   }
 
   return issues;
+}
+
+// Get stars for a repository in a specific year
+export async function getRepoStars(
+  owner: string,
+  repo: string,
+  year: number
+): Promise<GitHubStar[]> {
+  const stars: GitHubStar[] = [];
+  let page = 1;
+  const perPage = 100;
+  const yearStart = `${year}-01-01T00:00:00Z`;
+  const yearEnd = `${year + 1}-01-01T00:00:00Z`;
+
+  // Use special Accept header to get starred_at timestamp
+  const headers = {
+    ...getHeaders(),
+    Accept: "application/vnd.github.v3.star+json",
+  };
+
+  while (true) {
+    const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/stargazers?page=${page}&per_page=${perPage}`;
+    const response = await fetch(url, { headers });
+
+    if (!response.ok) {
+      if (response.status === 403) {
+        throw new Error("GitHub API rate limit exceeded. Please try again later or configure GITHUB_TOKEN");
+      }
+      if (response.status === 404) {
+        // Repository might not exist or be private
+        return [];
+      }
+      console.warn(`Failed to fetch stars for ${owner}/${repo}: ${response.statusText}`);
+      return [];
+    }
+
+    const data: GitHubStar[] = await response.json();
+    if (data.length === 0) break;
+
+    // GitHub returns stars in reverse chronological order (newest first)
+    // Check if we've gone past the target year
+    const firstStarDate = new Date(data[0].starred_at);
+    const lastStarDate = new Date(data[data.length - 1].starred_at);
+
+    // If the first star is before the year start, all subsequent stars will be too
+    if (firstStarDate < new Date(yearStart)) {
+      break;
+    }
+
+    // Filter stars for the specified year
+    const yearStars = data.filter((star) => {
+      const starredAt = new Date(star.starred_at);
+      return starredAt >= new Date(yearStart) && starredAt < new Date(yearEnd);
+    });
+
+    stars.push(...yearStars);
+
+    // If the last star in this page is before the year start, we can stop
+    if (lastStarDate < new Date(yearStart)) {
+      break;
+    }
+
+    page++;
+
+    if (data.length < perPage) break;
+  }
+
+  return stars;
 }
 

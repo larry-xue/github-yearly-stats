@@ -4,6 +4,7 @@ import {
   getRepoCommits,
   getRepoPullRequests,
   getRepoIssues,
+  getRepoStars,
 } from "@/lib/github-api";
 import { GitHubStats, GitHubStatsResponse } from "@/lib/types";
 
@@ -59,24 +60,20 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Calculate total stars across all repositories (current state)
-    const totalStars = repos.reduce(
-      (sum, repo) => sum + repo.stargazers_count,
-      0
-    );
-
     // Fetch statistics for all repositories in parallel
     const statsPromises = repos.map(async (repo) => {
-      const [commits, prs, issues] = await Promise.all([
+      const [commits, prs, issues, stars] = await Promise.all([
         getRepoCommits(repo.owner.login, repo.name, year).catch(() => []),
         getRepoPullRequests(repo.owner.login, repo.name, year).catch(() => []),
         getRepoIssues(repo.owner.login, repo.name, year).catch(() => []),
+        getRepoStars(repo.owner.login, repo.name, year).catch(() => []),
       ]);
 
       return {
         commits: commits.length,
         prs: prs.length,
         issues: issues.length,
+        stars: stars.length,
       };
     });
 
@@ -87,7 +84,7 @@ export async function GET(request: NextRequest) {
       commits: repoStats.reduce((sum, stat) => sum + stat.commits, 0),
       pullRequests: repoStats.reduce((sum, stat) => sum + stat.prs, 0),
       issues: repoStats.reduce((sum, stat) => sum + stat.issues, 0),
-      stars: totalStars,
+      stars: repoStats.reduce((sum, stat) => sum + stat.stars, 0),
     };
 
     return NextResponse.json<GitHubStatsResponse>({
