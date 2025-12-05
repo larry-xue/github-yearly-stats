@@ -15,7 +15,7 @@ interface ShareButtonsProps {
   username: string;
   year: string;
   stats: {
-    commits: number;
+    contributions: number;
     pullRequests: number;
     issues: number;
     stars: number;
@@ -33,7 +33,7 @@ export function ShareButtons({ username, year, stats }: ShareButtonsProps) {
     : "";
 
   const shareText = `Check out my GitHub stats for ${year}!
-📊 ${stats.commits.toLocaleString()} commits
+📊 ${stats.contributions.toLocaleString()} contributions
 🔀 ${stats.pullRequests.toLocaleString()} pull requests
 💬 ${stats.issues.toLocaleString()} issues
 ⭐ ${stats.stars.toLocaleString()} stars

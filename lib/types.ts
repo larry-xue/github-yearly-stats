@@ -6,7 +6,7 @@ export interface GitHubUser {
 }
 
 export interface GitHubStats {
-  commits: number;
+  contributions: number;
   pullRequests: number;
   issues: number;
   stars: number;

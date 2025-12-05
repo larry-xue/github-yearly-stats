@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getUserInfo,
   getUserRepos,
-  getRepoCommits,
+  getUserContributions,
   getRepoPullRequests,
   getRepoIssues,
   getRepoStars,
@@ -68,17 +68,21 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Get all repositories for the user
+    // Get contributions using GraphQL API (more accurate and efficient)
+    const contributions = await getUserContributions(username, year);
+
+    // Get all repositories for the user (needed for PRs, Issues, Stars)
     const repos = await getUserRepos(username);
 
     if (repos.length === 0) {
       return NextResponse.json<GitHubStatsResponse>({
         success: true,
         data: {
-          commits: 0,
+          contributions: 0,
           pullRequests: 0,
           issues: 0,
           stars: 0,
+          user: userInfo,
         },
       });
     }
@@ -93,15 +97,13 @@ export async function GET(request: NextRequest) {
 
     // Fetch statistics for all owned repositories in parallel
     const statsPromises = ownedRepos.map(async (repo) => {
-      const [commits, prs, issues, stars] = await Promise.all([
-        getRepoCommits(repo.owner.login, repo.name, year, username, repo.default_branch).catch(() => []),
+      const [prs, issues, stars] = await Promise.all([
         getRepoPullRequests(repo.owner.login, repo.name, year).catch(() => []),
         getRepoIssues(repo.owner.login, repo.name, year).catch(() => []),
         getRepoStars(repo.owner.login, repo.name, year).catch(() => []),
       ]);
 
       return {
-        commits: commits.length,
         prs: prs.length,
         issues: issues.length,
         stars: stars.length,
@@ -112,7 +114,7 @@ export async function GET(request: NextRequest) {
 
     // Aggregate statistics
     const stats: GitHubStats = {
-      commits: repoStats.reduce((sum, stat) => sum + stat.commits, 0),
+      contributions,
       pullRequests: repoStats.reduce((sum, stat) => sum + stat.prs, 0),
       issues: repoStats.reduce((sum, stat) => sum + stat.issues, 0),
       stars: repoStats.reduce((sum, stat) => sum + stat.stars, 0),

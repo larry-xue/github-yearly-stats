@@ -132,7 +132,7 @@ export function GitHubStatsForm() {
 
     const text = `${t("title")} for @${username} (${year})
 
-📊 ${t("commits")}: ${stats.commits.toLocaleString()}
+📊 ${t("contributions")}: ${stats.contributions.toLocaleString()}
 🔀 ${t("pullRequests")}: ${stats.pullRequests.toLocaleString()}
 💬 ${t("issues")}: ${stats.issues.toLocaleString()}
 ⭐ ${t("stars")}: ${stats.stars.toLocaleString()}

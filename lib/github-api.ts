@@ -8,6 +8,7 @@ import {
 } from "./types";
 
 const GITHUB_API_BASE = "https://api.github.com";
+const GITHUB_GRAPHQL_API = "https://api.github.com/graphql";
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 
 // Create request headers with authentication
@@ -19,6 +20,77 @@ function getHeaders() {
     headers.Authorization = `token ${GITHUB_TOKEN}`;
   }
   return headers;
+}
+
+// Create GraphQL request headers with authentication
+function getGraphQLHeaders() {
+  const headers: HeadersInit = {
+    "Content-Type": "application/json",
+  };
+  if (GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${GITHUB_TOKEN}`;
+  }
+  return headers;
+}
+
+// Get user contributions for a specific year using GraphQL API
+export async function getUserContributions(
+  username: string,
+  year: number
+): Promise<number> {
+  try {
+    const from = `${year}-01-01T00:00:00Z`;
+    const to = `${year + 1}-01-01T00:00:00Z`;
+
+    const query = `
+      query($username: String!, $from: DateTime, $to: DateTime) {
+        user(login: $username) {
+          contributionsCollection(from: $from, to: $to) {
+            totalCommitContributions
+          }
+        }
+      }
+    `;
+
+    const variables = {
+      username,
+      from,
+      to,
+    };
+
+    const response = await fetch(GITHUB_GRAPHQL_API, {
+      method: "POST",
+      headers: getGraphQLHeaders(),
+      body: JSON.stringify({ query, variables }),
+    });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        return 0;
+      }
+      if (response.status === 403) {
+        throw new Error("GitHub API rate limit exceeded. Please try again later or configure GITHUB_TOKEN");
+      }
+      console.warn(`Failed to fetch contributions for ${username}: ${response.statusText}`);
+      return 0;
+    }
+
+    const data = await response.json();
+
+    if (data.errors) {
+      // User not found or other GraphQL errors
+      if (data.errors.some((e: any) => e.type === "NOT_FOUND")) {
+        return 0;
+      }
+      console.warn(`GraphQL errors for ${username}:`, data.errors);
+      return 0;
+    }
+
+    return data.data?.user?.contributionsCollection?.totalCommitContributions || 0;
+  } catch (error) {
+    console.error(`Error fetching contributions for ${username}:`, error);
+    return 0;
+  }
 }
 
 // Get user information

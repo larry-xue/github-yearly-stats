@@ -1,6 +1,6 @@
 # GitHub Yearly Stats
 
-> Generating GitHub statistics for any user, including commits, pull requests, issues, and stars across all repositories.
+> Generating GitHub statistics for any user, including contributions, pull requests, issues, and stars across all repositories.
 
 [![GitHub](https://img.shields.io/badge/GitHub-larry--xue%2Fgithub--yearly--stats-blue)](https://github.com/larry-xue/github-yearly-stats)
 
@@ -9,7 +9,7 @@
 - 📊 **Annual Statistics**: View your GitHub contribution statistics for any year
 - 🔍 **Multi-Repository Support**: Automatically aggregates data from all public repositories
 - 📈 **Comprehensive Metrics**: 
-  - Total commits in the selected year
+  - Total contributions in the selected year (using GitHub's official contribution graph data)
   - Pull requests created in the selected year
   - Issues opened in the selected year (excluding PRs)
   - Total stars across all repositories
@@ -21,7 +21,7 @@
 - **Styling**: Tailwind CSS 4
 - **UI Components**: [shadcn/ui](https://ui.shadcn.com/)
 - **Icons**: [Lucide React](https://lucide.dev/)
-- **API**: GitHub REST API
+- **API**: GitHub REST API & GraphQL API
 
 ## Prerequisites
 
@@ -108,7 +108,7 @@ pnpm start
 2. Select a year from the dropdown (2008 to current year)
 3. Click "Search" to fetch statistics
 4. View the results displayed in cards:
-   - **Commits**: Total commits made in the selected year
+   - **Contributions**: Total contributions made in the selected year (matches GitHub contribution graph)
    - **Pull Requests**: Total PRs created in the selected year
    - **Issues**: Total issues opened in the selected year (excluding PRs)
    - **Stars**: Total stars across all repositories (current count)
@@ -132,7 +132,7 @@ GET /api/github-stats?username={username}&year={year}
 {
   "success": true,
   "data": {
-    "commits": 1234,
+    "contributions": 1234,
     "pullRequests": 56,
     "issues": 78,
     "stars": 890
@@ -151,11 +151,11 @@ GET /api/github-stats?username={username}&year={year}
 
 ## How It Works
 
-1. **Repository Fetching**: Retrieves all public repositories for the specified user
-2. **Parallel Processing**: Fetches commits, PRs, and issues for all repositories in parallel
-3. **Year Filtering**: Filters data by the selected year
-4. **Aggregation**: Sums up statistics across all repositories
-5. **Star Counting**: Counts total stars across all repositories (current state)
+1. **Contributions**: Uses GitHub GraphQL API's `contributionsCollection` to get accurate contribution count (matches GitHub's contribution graph)
+2. **Repository Fetching**: Retrieves all public repositories for the specified user
+3. **Parallel Processing**: Fetches PRs, issues, and stars for all repositories in parallel
+4. **Year Filtering**: Filters data by the selected year
+5. **Aggregation**: Sums up statistics across all repositories
 
 ## Rate Limiting
 
@@ -208,4 +208,4 @@ This project is open source and available under the MIT License.
 - Built with [Next.js](https://nextjs.org/)
 - UI components from [shadcn/ui](https://ui.shadcn.com/)
 - Icons from [Lucide](https://lucide.dev/)
-- Data provided by [GitHub API](https://docs.github.com/en/rest)
+- Data provided by [GitHub REST API](https://docs.github.com/en/rest) and [GitHub GraphQL API](https://docs.github.com/en/graphql)

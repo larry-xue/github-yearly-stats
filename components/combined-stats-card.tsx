@@ -143,8 +143,8 @@ export function CombinedStatsCard({ stats, year, username }: CombinedStatsCardPr
               <GitCommit className="h-6 w-6" style={{ color: textColors.muted }} />
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold" style={{ color: textColors.primary }}>{stats.commits.toLocaleString()}</p>
-              <p className="text-xs" style={{ color: textColors.muted }}>Commits</p>
+              <p className="text-2xl font-bold" style={{ color: textColors.primary }}>{stats.contributions.toLocaleString()}</p>
+              <p className="text-xs" style={{ color: textColors.muted }}>Contributions</p>
             </div>
           </div>
           <div className="flex flex-col items-center gap-2 p-4">
